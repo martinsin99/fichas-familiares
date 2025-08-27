@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Fichas Familiares</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .card {
+            background-color: white;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s;
+        }
+        .btn-active {
+            background-color: #1d4ed8;
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 4px 14px 0 rgba(0, 118, 255, 0.39);
+        }
+        .content-section {
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+            opacity: 0;
+            transform: translateY(20px);
+            max-height: 0;
+            overflow: hidden;
+        }
+        .content-section.visible {
+            opacity: 1;
+            transform: translateY(0);
+            max-height: 5000px;
+            overflow: visible;
+        }
+        .risk-table td, .risk-table th {
+            padding: 0.5rem;
+            text-align: left;
+            border: 1px solid #e5e7eb;
+            vertical-align: top;
+        }
+        .risk-table th {
+            background-color: #f9fafb;
+            font-weight: 600;
+            padding: 1rem;
+        }
+        .risk-table tr:nth-child(even) {
+            background-color: #f9fafb;
+        }
+        .risk-table .risk-option {
+            cursor: pointer;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            transition: all 0.2s ease-in-out;
+            height: 100%;
+            display: flex;
+            align-items: center;
+        }
+        .risk-table .risk-option:hover {
+            background-color: #e0e7ff;
+            transform: scale(1.02);
+        }
+        .risk-table .selected {
+            background-color: #c7d2fe;
+            font-weight: 600;
+            color: #1e3a8a;
+            box-shadow: 0 0 0 2px #4f46e5;
+        }
+        #floating-score {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #1e40af;
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 9999px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            font-size: 1.25rem;
+            font-weight: 700;
+            z-index: 50;
+            transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out;
+            transform: scale(0);
+            opacity: 0;
+        }
+        #floating-score.visible {
+            transform: scale(1);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="min-h-screen">
+        <header class="bg-white shadow-md">
+            <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+                <h1 class="text-3xl font-bold text-gray-900">Gestión de Fichas Familiares</h1>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+            <!-- Sección de Dispensarización -->
+            <div class="card p-6 mb-8">
+                 <h2 class="text-2xl font-semibold mb-4 text-gray-800">Dispensarización</h2>
+                <p class="mb-6 text-gray-600">
+                    Clasificación de personas y familias según sus condiciones de salud. Selecciona un grupo para ver sus características.
+                </p>
+                <div id="button-container" class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+                    <button data-group="1" class="group-btn bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-blue-700 transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50">Grupo I</button>
+                    <button data-group="2" class="group-btn bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-blue-700 transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50">Grupo II</button>
+                    <button data-group="3" class="group-btn bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-blue-700 transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50">Grupo III</button>
+                    <button data-group="4" class="group-btn bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-blue-700 transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50">Grupo IV</button>
+                </div>
+                <div id="content-area">
+                    <!-- Contenido se cargará aquí -->
+                </div>
+            </div>
+
+            <!-- SECCIÓN: Clasificación de Riesgo -->
+            <div class="card p-6 mb-8">
+                <h2 class="text-2xl font-semibold mb-2 text-gray-800">Clasificación de Riesgo (2008)</h2>
+                <p class="mb-6 text-gray-600">
+                    Haz clic en la celda correspondiente para cada categoría y calcular el puntaje de riesgo total.
+                </p>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full risk-table text-sm">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="w-1/6">RIESGO</th>
+                                <th class="w-1/6">0: Sin Riesgo</th>
+                                <th class="w-1/6">1: Riesgo Muy Bajo</th>
+                                <th class="w-1/6">2: Riesgo Bajo</th>
+                                <th class="w-1/6">3: Riesgo Moderado</th>
+                                <th class="w-1/6">4: Riesgo Alto</th>
+                            </tr>
+                        </thead>
+                        <tbody id="risk-table-body">
+                            <!-- Las filas se insertarán aquí con JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-8 flex flex-col sm:flex-row justify-center items-center gap-4">
+                    <button id="calculate-risk-btn" class="bg-green-600 text-white font-bold py-3 px-8 rounded-lg shadow-lg hover:bg-green-700 transition-all duration-300 text-lg w-full sm:w-auto">
+                        Calcular Riesgo Total
+                    </button>
+                    <button id="clear-risk-btn" class="bg-red-500 text-white font-bold py-3 px-8 rounded-lg shadow-lg hover:bg-red-600 transition-all duration-300 text-lg w-full sm:w-auto">
+                        Limpiar Selección
+                    </button>
+                </div>
+
+                <div id="risk-result" class="mt-6 text-center bg-gray-100 p-6 rounded-lg" style="display: none;">
+                    <h3 class="text-xl font-bold text-gray-800">Resultado de la Clasificación</h3>
+                    <p class="text-3xl font-extrabold mt-2" id="total-score"></p>
+                    <p class="text-xl font-semibold mt-1" id="risk-category"></p>
+                </div>
+            </div>
+
+            <!-- NUEVAS SECCIONES: Compromisos -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="card p-6">
+                    <h2 class="text-2xl font-semibold mb-4 text-blue-800">Compromisos con la Familia</h2>
+                    <ul class="space-y-3 list-disc list-inside text-gray-700">
+                        <li>Acudir a vacunación al centro de salud.</li>
+                        <li>Seguir las recomendaciones nutricionales.</li>
+                        <li>Acudir a la consulta de control en el centro de salud.</li>
+                        <li>Mejorar el consumo de agua segura.</li>
+                        <li>Seguir las recomendaciones para la eliminación de excretas y desechos.</li>
+                        <li>Manejo adecuado de animales intradomiciliarios.</li>
+                    </ul>
+                </div>
+                <div class="card p-6">
+                    <h2 class="text-2xl font-semibold mb-4 text-blue-800">Compromisos del Equipo de Salud</h2>
+                     <ul class="space-y-3 list-disc list-inside text-gray-700">
+                        <li>Agendamiento en el centro de salud.</li>
+                        <li>Facilitar la vacunación.</li>
+                        <li>Consejería en consumo de agua segura.</li>
+                        <li>Consejería en nutrición.</li>
+                        <li>Consejería en prevención de violencia.</li>
+                        <li>Consejería en cuidados del paciente.</li>
+                    </ul>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <div id="floating-score">
+        Puntaje: <span id="score-value">0</span>
+    </div>
+
+    <script>
+        // --- Lógica para la sección de Dispensarización ---
+        const buttons = document.querySelectorAll('.group-btn');
+        const contentArea = document.getElementById('content-area');
+
+        const dispensarizacionContent = {
+            '1': `<div id="group-1" class="content-section"><div class="bg-green-50 border-l-4 border-green-500 p-6 rounded-r-lg"><h3 class="text-2xl font-bold text-green-800 mb-2">Grupo I: Aparentemente Sano</h3><p class="font-medium text-green-700 mb-4">Personas que no manifiestan ninguna condición patológica o de riesgo individual.</p><div class="space-y-4"><div class="p-4 bg-white rounded-lg shadow-sm"><h4 class="font-semibold text-lg text-gray-800">Niñez (0 a 23 meses)</h4><p class="text-gray-600">Recién nacido y lactante sin factores de riesgo biológico, socioeconómico y ambiental identificados, atención integral sin alteraciones.</p></div><div class="p-4 bg-white rounded-lg shadow-sm"><h4 class="font-semibold text-lg text-gray-800">Niñez (2 a 9 años)</h4><p class="text-gray-600">Niñez sin factores de riesgo biológico, socioeconómico y ambiental identificados, atención integral sin alteraciones.</p></div><div class="p-4 bg-white rounded-lg shadow-sm"><h4 class="font-semibold text-lg text-gray-800">Embarazadas</h4><p class="text-gray-600">Gestante sin factor de riesgo identificado.</p></div></div></div></div>`,
+            '2': `<div id="group-2" class="content-section"><div class="bg-orange-50 border-l-4 border-orange-500 p-6 rounded-r-lg"><h3 class="text-2xl font-bold text-orange-800 mb-4">Grupo II: Con Factores de Riesgo</h3><div class="mb-4"><h4 class="font-semibold text-lg text-gray-800">Riesgos sociales:</h4><p class="text-gray-600">violencia, enfermedades de transmisión sexual, riesgos en el medio ambiente</p></div><div class="mb-4"><h4 class="font-semibold text-lg text-gray-800">Riesgos socioeconómicos:</h4><p class="text-gray-600">pobreza, falta de agua, alcantarillado</p></div><div class="mb-4"><h4 class="font-semibold text-lg text-gray-800">Riesgos biológicos:</h4><p class="text-gray-600">exposiciones agentes patógenos, contacto con sustancias químicas, riesgo de exposición a radiaciones.</p></div><div class="mb-4"><h4 class="font-semibold text-lg text-gray-800">Riesgos psicológicos:</h4><p class="text-gray-600">ansiedad y depresión moderada.</p></div><div class="mb-4"><h4 class="font-semibold text-lg text-gray-800">Riesgos ambientales:</h4><p class="text-gray-600">contaminación del aire, agua o suelo, sismos, inundaciones, deforestación.</p></div><hr class="my-4"><div class="space-y-4"><div class="p-4 bg-white rounded-lg shadow-sm"><h4 class="font-semibold text-lg text-gray-800">Niñez (0 a 23 meses)</h4><p class="text-gray-600"><b>RN:</b> controles prenatales insuficientes, bajo peso al nacer (<4000gr), parto pretérmino <37 Semanas, complicaciones perinatales, gemelar o más, antecedentes de enfermedad aguda O crónica de la madre, madre adolescente, dificultad con lactancia materna, malas condiciones higiénico-sanitarias, riesgo socioeconómico, maltrato y negligencia en el cuidado.<br><b>Lactante:</b> enfermedades diarreicas y respiratorias recurrentes, esquema de vacunación incompleto, dificultad con lactancia materna, problemas identificados en la alimentación complementaria, lactante con número de controles insuficientes, maltrato y negligencia en el cuidado</p></div><div class="p-4 bg-white rounded-lg shadow-sm"><h4 class="font-semibold text-lg text-gray-800">Niñez (2 a 9 años)</h4><p class="text-gray-600">Enfermedades diarreicas y respiratorias recurrentes, de vacunación incompleto, problemas identificados en la alimentación por exceso y por déficit, sedentarismo, controles de salud insuficientes, maltrato y negligencia en el cuidado, malas condiciones higiénico-sanitarias, riesgo socioeconómico, acoso escolar, uso de dispositivos electrónicos (más de 2 horas al día).</p></div><div class="p-4 bg-white rounded-lg shadow-sm"><h4 class="font-semibold text-lg text-gray-800">Adolescente (10 a 19 años)</h4><p class="text-gray-600">Antecedentes de enfermedades agudas recurrentes, problemas identificados en la alimentación por exceso y por déficit, sedentarismo, inicio precoz de actividad sexual, conducta sexual de riesgo, consumo problemático de tabaco alcohol y drogas, riesgo socioeconómico, intento autolítico, miembro de familia</p></div><div class="p-4 bg-white rounded-lg shadow-sm"><h4 class="font-semibold text-lg text-gray-800">Adultos (20 a 64 años)</h4><p class="text-gray-600">Individuo con antecedentes familiares de enfermedad crónica, problemas identificados en la alimentación por exceso y por déficit, sedentarismo, conductas sexuales de riesgo, consumo problemático de tabaco alcohol y drogas, riesgo socioeconómico, intento autolítico, violencia intrafamiliar.</p></div><div class="p-4 bg-white rounded-lg shadow-sm"><h4 class="font-semibold text-lg text-gray-800">Adultos mayores (Más de 65 años)</h4><p class="text-gray-600">Riesgo de caída, fragilidad, problemas identificados en la alimentación por exceso por déficit, condición de abandono o mendicidad, sin redes de apoyo.</p></div><div class="p-4 bg-white rounded-lg shadow-sm"><h4 class="font-semibold text-lg text-gray-800">Embarazadas</h4><p class="text-gray-600">Escala de Riesgo obstétrico, riesgo bajo o tipo 0 (0-3) (valorar antecedentes obstétricos, factores socioeconómicos, factores nutricionales, patología pélvico vaginal, patología materna no crónica, factor por discapacidad)</p></div></div></div></div>`,
+            '3': `<div id="group-3" class="content-section"><div class="bg-red-50 border-l-4 border-red-500 p-6 rounded-r-lg"><h3 class="text-2xl font-bold text-red-800 mb-2">Grupo III: Con Patologías Crónicas</h3><p class="font-medium text-red-700 mb-4">Esta categoría incluye a todo individuo con enfermedades crónicas (transmisibles o no transmisibles) compensadas o no compensadas o Trastornos y neurológicos severos, consumo problemático de sustancias y riesgo suicida.</p></div></div>`,
+            '4': `<div id="group-4" class="content-section"><div class="bg-indigo-50 border-l-4 border-indigo-500 p-6 rounded-r-lg"><h3 class="text-2xl font-bold text-indigo-800 mb-2">Grupo IV: Con Discapacidad</h3><p class="font-medium text-indigo-700 mb-4">Esta categoría incluye a todo individuo una alteración temporal o definitiva de sus capacidades motoras, funcionales, sensoriales o psíquicas.</p></div></div>`
+        };
+
+        buttons.forEach(button => {
+            button.addEventListener('click', () => {
+                buttons.forEach(btn => btn.classList.remove('btn-active'));
+                button.classList.add('btn-active');
+                const group = button.dataset.group;
+                contentArea.innerHTML = dispensarizacionContent[group];
+                setTimeout(() => {
+                    const newContent = contentArea.querySelector('.content-section');
+                    if (newContent) newContent.classList.add('visible');
+                }, 10);
+            });
+        });
+
+        const riskData = [
+            { category: '1. Personas con vacunación incompleta', options: ['vacunas completas para la edad', 'Al momento de la visita no presentan carnet.', 'Vacunas con retraso con posibilidad de intervención', 'Esquema atrasado sin posibilidad de intervención, cualquiera que fuere.', 'No se aplicó alguna vacuna del esquema nacional'] },
+            { category: '2. Personas con Malnutrición', options: ['Sin problemas de malnutrición', 'Malos hábitos alimenticios', 'No recibe micronutrientes', 'Personas con sobrepeso o riesgo de desnutrición', 'Personas con obesidad, desnutrición, anemia leve, grave o moderada'] },
+            { category: '3. Personas con enfermedades de impacto', options: ['Sin enfermedades de impacto', 'Enfermedad aguda en el momento de la visita domiciliaria/antecedentes familiares de de personas con enfermedades de impacto.', 'Enfermedades de impacto no trasmisibles que no afectan sus actividades diarias y sin compliaciones', 'Enfermedades de impacto no trasmisibles que afectan sus actividades diarias y/o complicaciones', 'Enfermedades de impacto trasmisibles que necesitan tratamiento permanente, enfermedades catastróficas.'] },
+            { category: '4. Embarazadas con problemas', options: ['No existe embarazadas', 'Existe al menos una embarazada sin problemas', 'Existe al menos una embarazada con con antecedentes obstetricos personales y/o familiares', 'Embarazo en adolescentes, mayor de 35 años, Multípara, embarazo gemelar. Infecciones de vías urinarias, anemia, problemas nutricionales, ganancia no adecuada de peso en el embarazo', 'Embarazadas con enfermedades crónicas trasmisibles y no trasmisibles graves'] },
+            { category: '5. Personas con discapacidad', options: ['sin problemas', 'Discapacidad que no afecten AVD.', 'EXISTE UNA PERSONA NO MAYOR DE 65 AÑOS CON DISCAPACIDAD LEVE. O UNA PERSONA DE 65 AÑOS Y MÁS LEVE O MODERADA PERO QUE TIENE ALGUN FAMILIAR QUE LE AYUDE/Labio leporino o paladar hendido', 'EXISTE UNA PERSONA NO MAYOR DE 65 AÑOS CON DISCAPACIDAD MODERADA PERO QUE NO VIVE SOLO/A. O UNA PERSONA DE 65 AÑOS Y MÁS CON DISCAPACIDAD SEVERA PERO QUE TENGA ALGUNA PERSONA QUE LE AYUDE O ASISTA/Discapacidad de nacimiento, auditivas o visuales', 'EXISTE AL MENOS UNA PERSONA NO MAYOR DE 65 AÑOS CON DISCAPACIDAD SEVERA. O SE TRATA DE UNA PERSONA CON DISCAPACIDAD, DE 65 AÑOS Y MÁS QUE NO TENGA UNA PERSONA QUE LE ASISTA O AYUDE y afecte'] },
+            { category: '6. Personas con problemas mentales', options: ['No existe personas con problemas', 'Retraso en el aprendizaje/ Antecedentes familiares de problemas de salud mental', 'Retraso mental leve, depresión, bipolaridad, ansiedad, fobias que afecten sus actividades cotidianas/ PERSONAS CON TRASTORNOS DE CONDUCTA', 'retraso mental moderado, adulto mayor con pérdida de memoria/PRESENCIA DE PERSONAS CON PROBLEMAS NO ORGÁNICOS (NEURÓTICOS)', 'retraso mental grave, demencia senil/PRESENCIA DE PERSONAS CON PROBLEMAS MENTALES ORGÁNICOS (PSICÓTICOS). Intentos suicidas.'] },
+            { category: '7. Consumo de agua Insegura', options: ['CONSUMO DE AGUA POTABLE Y CONECTADO POR TUBERÍA DENTRO DEL HOGAR, (no incluye hogares que consuman agua potable y cuya conexión no llegue hasta dentro de la vivienda.', 'CONSUMO DE AGUA POTABLE PERO QUE NO ESTÁ CONECTADA POR TUBERÍA DENTRO DE LA VIVIENDA.', 'CONSUMO DE AGUA ENTUBADA - NO POTABLE (De red pública o comunitaria pero que no tiene un proceso de potabilización); pero que se encuentra conectada por tubería dentro de la vivienda.', 'CONSUMO DE AGUA NO POTABLE - ETUBADA (de red pública o comunitaria) PERO QUE NO TIENE CONEXIÓN POR TUBERÍA DENTRO DE LA VIVIENDA.', 'CONSUMO DE AGUA DE POZO, RIO, ACEQUIA, AGUA LLUVIA O DE CARRO REPARTIDOR.'] },
+            { category: '8. Mala eliminación de basura y excretas', options: ['CARRO RECOLECTOR (se deposita la basura en el lugar para que recoja el carro recolector o se entrega directamente al carro recolector) al menos una vez por semana', 'Recolección de basura con frecuencia mayor a una semana y alcantarillado con tratamiento de aguas residuales', 'ARROJAN basura A TERRENO VALDÍO/Alcantarillado sin tratamiento de aguas residuales, fosa séptica', 'QUEMAN O ENTIERRAN/Pozo ciego', 'ARROJAN A RÍO, ACEQUIA O CANAL O LA ELIMINAN DE OTRA FORMA.'] },
+            { category: '9. Mala eliminación de desechos líquidos', options: ['Elimina en el alcantarillado con tratamiento de aguas residuales', 'Elimina en el alcantarillado sin tratamiento de aguas residuales/BIODIGESTOR', 'Elimina en un pozo ciego o séptico independiente', 'elimina en el mismo pozo de los desechos sólidos, o en sequias hechas en el terreno/CON DESCARGA DIRECTA A RIO O QUEBRADA', 'Elimina en el terreno directamente'] },
+            { category: '10. Impacto ecológico por industrias', options: ['NO EXISTE PRESENCIA DE INDUSTRIA CONTAMINANTE DENTRO DE LA COMUNIDAD', 'Industrias que tratan sus desechos', 'EXISTE UNA INDUSTRIA CONTAMINANTE DENTRO DE LA COMUIDAD/Invernaderos cercanos', 'EXISTE UNA INDUSTRIA CONTAMINANTE A MENOS DE 500 METROS DEL HOGAR.', 'EXISTE UNA INDUSTRIA CONTAMINANTE A MENOS DE 100 METROS DEL HOGAR/Industrias que no tratan sus desechos'] },
+            { category: '11. Animales intradomiciliarios', options: ['No hay animales en el domicilio o estan a una distancia correcta', 'La familia posee animales domésticos, por ejemplo gato, perro fuera del domicilio', 'EXISTEN ESTABLOS O ANIMALES DE GRANJA A MENOS DE 20 METROS DE LA VIVIENDA/gallinas que entran a la casa', 'SE PERMITE EL INGRESO ESPORÁDICO DE ANIMALES DOMÉSTICOS A LOS ESPACIOS INTERNOS DE LA VIVIENDA/animales cerca del domicilio por ejemplo chancheras, corrales.', 'PERMANENCIA DE ANIMALES DOMÉSTICOS DENTRO DE LA VIVIENDA O PRESENCIA DE ANIMALES NO DOMÉSTICOS/animales de crianza dentro del domicilio por ejemplo cuyes'] },
+            { category: '12. Pobreza', options: ['No hay pobreza', 'Ingresos familiares duplican la canasta básica.', 'Ingresos de la familia cubren la canasta básica.', 'Cobra el bono o los ingresos familiares son menores a 57,29 dólares por persona', 'No cobra el bono y lo necesita, un ingreso familiar menor a 32,28 dólares por persona'] },
+            { category: '13. Desempleo o empleo informal del jefe de familia', options: ['Empleado formal/EL/LA JEFE DE FAMILIA TIENE TRABAJO FIJO Y LABORA EN JORNADA COMPLETA Y CONSIDERA QUE SU REMUNERACIÓN LE PERMITE CUBRIR LAS NECESIDADES DE SU HOGAR.', 'Empleo informal que puede sustentar a la familiaEL/LA JEFE DE FAMILIA TIENE TRABAJO FIJO Y LABORA EN JORNADA COMPLETA Y CONSIDERA QUE SU REMUNERACIÓN LE PERMITE CUBRIR LAS NECESIDADES DE SU HOGAR, PERO SU CONTRATO O ACTIVIDADES ESTAN PROXIMOS A CONCLUIR DENTRO DE LOS 6 MESES POSTERIORES.', 'Tiene tienda pequeña que no sustenta la familia/A PESAR DE TENER TRABAJO FIJO Y CON JORNADA COMPLETA, LOS INGRESOS QUE RECIBE NO CUBREN LAS NECESIDADES DE SU HOGAR.', 'Empleo informal agricultura, ganadería de manera artesanal/EL/LA JEFE DE FAMILIA NO TIENE TRABAJO FIJO; SOLO LABORA OCASIONAL O ESPORÁDICAMENTE.', 'No trabaja adulto mayor que se sustenta solamente del bono/EL JEFE DE FAMILIA SE ENCUENTRA DISPONIBLE PARA TRABAJAR PERO NO CONSIGUE EMPLEO.'] },
+            { category: '14. Analfabetismo del padre o de la madre', options: ['EL PADRE Y LA MADRE SABEN LEER Y ESCRIBIR PERO AL MENOS UNO DE LOS 2 APROBÓ LA EDUCACIÓN SUPERIOR.', 'EL PADRE Y LA MADRE SABEN LERR Y ESCRIBIR PERO AL MENOS UNO DE LOS 2 APROBÓ LA EDUCACIÓN SECUNDARIA (COLEGIO)', 'EL PADRE Y LA MADRE SABEN LEER Y ESCRIBIR PERO UNO DE LOS DOS O AMBOS SOLO ASISTIERON A LA EDUCACIÓN PRIMARIA', 'SOLO EL PADRE O SOLO LA MADRE NO SABE LEER Y ESCRIBIR.', 'EL PADRE Y LA MADRE NO SABEN LEER Y ESCRIBIR.'] },
+            { category: '15. Desestructuración familiar', options: ['Familia sin desestructuración/HOGARES NUCLEARES.', 'EN EL ÚLTIMO AÑO HA FALLECIDO ALGUN FAMILIAR DE HASTA EL SEGUNDO GRADO DE CONSANGUINIDAD./pareja en conflicto', 'EXISTE AL MENOS UN NIÑO O ADOLESCENTE CON SUS PADRES (SOLO 1 O AMBOS) QUE LABORAN DENTRO DEL PAIS PERO QUE SOLO LOS VE UNA VEZ A LA SEMANA O CADA 15 DIAS O UN MES./viudez, dos adultos mayores viviendo solos, adulto mayor solo', 'EXISTE AL MENOS UN NIÑO CUYOS PADRES SE ENCUENTRAN DIVORCIADOS; O SOLO VIVE CON UNO DE LOS PADRES PORQUE EL OTRO SE ENCUENTRA FUERA DEL PAIS./presencia de padrastro o madrastra, madre soltera, adulto mayor de 80 años', 'EXISTE AL MENOS UN NIÑO O ADOLESCENTE CUYOS PADRES SE ENCUENTRAN FUERA DEL PAÍS (LOS DOS). O QUE HAYAN FALLECIDO LOS DOS PADRES/madre soltera, jefe de hogar migrante, divorcio'] },
+            { category: '16. Violencia/alcoholismo/drogadicción', options: ['NO CONSUMEN ALCOHOL', 'CONSUMIDORES SIN DEPENDENCIA Y SIN AFECTACIÓN EN EL ÁREA SOCIAL, FAMILIAR, ECONÓMICA Y AFECTIVA/no hay estos inconvenientes', 'ABUSO DE CONSUMO DE ALCOHOL PERO SIN DEPENDENCIA, QUE GENERA AFECTACIÓN EN EL ÁREA SOCIAL, FAMILIAR, ECONÓMICA Y AFECTIVA/alcoholismo o alguna dependencia en recuperación', 'CONSUMIDORES CON DEPENDENCIA Y QUE GENERA AFECTACIÓN. SÍNDROME DE ABSTINENCIA. FUMADORES./consumo frecuente de alcohol, cigarrillo u otra sustancia que cause dependencia de manera peligrosa para la salud', 'DEPENDENCIA ABSOLUTA DE ALCOHOL. O CONSUMO DE SUSTANCIAS PSICOTRÓPICAS EN CUALQUIER CANTIDAD/alcoholismo, drogadicción, violencia física o psicológica a los hijos o pareja'] },
+            { category: '17. Malas condiciones de la vivienda', options: ['EL TECHO DE LA VIVIENDA ES DE ASBESTOS, EUROLIT U HORMIGON; A MAS DE ESTO LA PARED DE LA VIIVENDA ES DE HORMIGON, LADRILLO, BLOQUE O ADOBE; Y EL PISO ES DE HORMIGON, TABLA (CON O SIN TRATAR); CERÁMICA.', 'EL TECHO DE LA VIVIENDA ES PREDOMINANTEMENTE DE ZINC, O EL PISO ES DE LADRILLO O CEMENTO./casa de bloque en buenas condiciones.', 'EL TECHO DE LA VIVIENDA ES PREDOMINANTEMENTE DE TEJA. /casa de adobe en buenas condiciones', 'EL TECHO DE LA VIVIENDA ES DE PALMA, PAJA U HOJA; O LA PARED ES DE TABLA O BAHAREQUE./casa de adobe con los servicios básicos en regular condición', 'EL TECHO DE LA VIVIENDA ES DE OTROS MATERIALES NO INCLUIDOS EN LAS CATEGORÁIS ANTERIORES, O EL PISO DE TIERRA Y LAS PAREDES QUE NO AISLEN A LAS PERSONAS DE LOS AGENTES EXTERNOS (QUE SEAN VISIBLES)/casa de adobe sin servicios básicos en malas condiciones'] },
+            { category: '18. Hacinamiento', options: ['No hay hacinamiento PERSONA SOLA O PAREJA', 'EXISTEN EN PROMEDIO 2 PERSONAS POR CADA DORMITORIO QUE NO SEAN PADRES.', 'EXISTEN 4 PERSONAS EN PROMEDIO POR DORMITORIO.', 'EXISTEN 4 0 5 PERSONAS EN PROMEDIO POR DORMITORIO.Vive solo en malas condiciones, Y/O duerme con animales', 'Mas de cinco personas en una habitación o ambientes compartidos en malas condiciones (ejemplo cocina y dormitorio)'] },
+        ];
+        
+        const tableBody = document.getElementById('risk-table-body');
+        const calculateBtn = document.getElementById('calculate-risk-btn');
+        const clearBtn = document.getElementById('clear-risk-btn');
+        const resultDiv = document.getElementById('risk-result');
+        const totalScoreEl = document.getElementById('total-score');
+        const riskCategoryEl = document.getElementById('risk-category');
+        const floatingScoreEl = document.getElementById('floating-score');
+        const scoreValueEl = document.getElementById('score-value');
+
+        function updateScore() {
+            const selectedOptions = document.querySelectorAll('.risk-option.selected');
+            let totalScore = 0;
+            selectedOptions.forEach(option => {
+                totalScore += parseInt(option.dataset.value);
+            });
+            scoreValueEl.textContent = totalScore;
+            floatingScoreEl.classList.toggle('visible', totalScore > 0 || selectedOptions.length > 0);
+        }
+
+        riskData.forEach((item, index) => {
+            const row = document.createElement('tr');
+            let cells = `<td class="font-semibold">${item.category}</td>`;
+            item.options.forEach((option, optionIndex) => {
+                cells += `<td><div class="risk-option" data-value="${optionIndex}">${option}</div></td>`;
+            });
+            row.innerHTML = cells;
+            tableBody.appendChild(row);
+        });
+
+        tableBody.addEventListener('click', (e) => {
+            if (e.target.classList.contains('risk-option')) {
+                const row = e.target.closest('tr');
+                row.querySelectorAll('.risk-option').forEach(opt => opt.classList.remove('selected'));
+                e.target.classList.add('selected');
+                updateScore();
+            }
+        });
+        
+        clearBtn.addEventListener('click', () => {
+             document.querySelectorAll('.risk-option.selected').forEach(opt => opt.classList.remove('selected'));
+             resultDiv.style.display = 'none';
+             updateScore();
+        });
+
+        calculateBtn.addEventListener('click', () => {
+            if (document.querySelectorAll('.risk-option.selected').length < riskData.length) {
+                showModal('Por favor, selecciona una opción para cada categoría de riesgo.');
+                return;
+            }
+            const totalScore = parseInt(scoreValueEl.textContent);
+            let category = '', color = '';
+            if (totalScore <= 15) { category = 'Riesgo Bajo'; color = 'text-green-600'; } 
+            else if (totalScore <= 35) { category = 'Riesgo Moderado'; color = 'text-yellow-600'; } 
+            else if (totalScore <= 55) { category = 'Riesgo Alto'; color = 'text-orange-600'; } 
+            else { category = 'Riesgo Crítico'; color = 'text-red-600'; }
+            totalScoreEl.textContent = `Puntaje Total: ${totalScore}`;
+            riskCategoryEl.textContent = category;
+            riskCategoryEl.className = `text-xl font-semibold mt-1 ${color}`;
+            resultDiv.style.display = 'block';
+            resultDiv.scrollIntoView({ behavior: 'smooth' });
+        });
+        
+        function showModal(message) {
+            let modal = document.getElementById('alert-modal');
+            if (modal) modal.remove();
+            modal = document.createElement('div');
+            modal.id = 'alert-modal';
+            modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50';
+            modal.innerHTML = `<div class="bg-white rounded-lg shadow-2xl p-6 max-w-sm w-full text-center"><p class="text-lg mb-4">${message}</p><button id="modal-close-btn" class="bg-blue-600 text-white font-semibold py-2 px-6 rounded-lg hover:bg-blue-700">OK</button></div>`;
+            document.body.appendChild(modal);
+            document.getElementById('modal-close-btn').addEventListener('click', () => modal.remove());
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelector('.group-btn[data-group="1"]').click();
+        });
+
+    </script>
+
+</body>
+</html>
